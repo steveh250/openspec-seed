@@ -1,10 +1,10 @@
 # .openspec-seed: provenance, pin and upgrades
 
-This folder, `.claude/hooks/ensure-openspec.mjs`, `.claude/settings.json`,
-`.claude/skills/openspec*/`, `.agents/skills/` and `openspec/` install
+This folder, `.claude/skills/openspec*/`, `.agents/skills/` and `openspec/` install
 [OpenSpec](https://github.com/Fission-AI/OpenSpec) as project-local Claude Code skills that
 work in Claude Code cloud sessions and in local Claude Code on Windows, macOS and Linux.
 They were deployed from the portable **openspec-seed** (see the seed's `INSTALL.md`).
+The seed adds nothing to any Claude Code `settings.json`, project or user.
 
 ## Pin
 
@@ -33,10 +33,8 @@ They were deployed from the portable **openspec-seed** (see the seed's `INSTALL.
 - `config-sample.yaml`: the house principles from the spec-kit seed's
   `constitution-sample.md`, condensed into OpenSpec's `context` / `rules` / `operations`.
   Validated against OpenSpec 2.2.0 (`openspec instructions` returns the context and rules).
-- `.claude/hooks/ensure-openspec.mjs` + `.claude/settings.json`: the SessionStart hook,
-  env and allow-rule (see deviations 2 and 3).
-- `scripts/doctor.mjs`, `scripts/refresh-skills.mjs`, `scripts/lib.mjs`: Node-only, so
-  they run unchanged on Windows.
+- `scripts/ensure-cli.mjs`, `scripts/doctor.mjs`, `scripts/refresh-skills.mjs`,
+  `scripts/lib.mjs`: Node-only, so they run unchanged on Windows.
 - `.gitattributes`, `CLAUDE.snippet.md`, `USAGE.md`.
 
 ## How the seed differs from a plain `openspec init` (and why)
@@ -48,21 +46,26 @@ They were deployed from the portable **openspec-seed** (see the seed's `INSTALL.
    places. OpenSpec itself falls back to copies where links can't be made, and
    `openspec update` accepts them as up to date (tested with 2.2.0).
 
-2. **The CLI is installed by a hook, not assumed.** OpenSpec's skills call the `openspec`
-   CLI for every step (`instructions`, `status`, `new change`, `archive`, …). A cloud
-   container starts without it, so a SessionStart hook installs the pinned version when it's
-   missing. In cloud sessions it also replaces a different version; locally it never
-   replaces an existing install (other projects may rely on it) and only reports the
-   mismatch. `OPENSPEC_SEED_AUTO_INSTALL=0` turns local installs off. The hook is Node, so the
-   same file runs in a Linux container and on Windows.
+2. **The CLI is installed on demand, not by a hook.** OpenSpec's skills call the
+   `openspec` CLI for every step (`instructions`, `status`, `new change`, `archive`, …), and
+   a cloud container starts without it. A SessionStart hook would need an entry in a
+   Claude Code `settings.json`, and settings are where people keep their own hooks (usage
+   monitoring, for example) and can apply beyond one project. So the seed has no hook:
+   the project's `CLAUDE.md` tells Claude to run `ensure-cli.mjs` before OpenSpec work in a
+   session. It installs the pinned version when it's missing. In cloud sessions it also
+   replaces a different version and turns OpenSpec's telemetry off inside the throwaway
+   container; locally it never replaces an existing install (other projects may rely on it)
+   and never changes OpenSpec's machine-wide config. `--check` reports without installing.
+   The trade-off: the check depends on Claude following `CLAUDE.md`. If a skill hits
+   `openspec: command not found`, the same rule tells Claude to run the script and retry.
 
 3. **Skills stay project-scoped, always.** OpenSpec 2.1 made machine-wide skills the
    default and `openspec update` may offer to switch. Machine-wide skills would appear in
    every project on the machine, including spec-kit ones. The seed pins the project scope
-   three ways: `skillsScope: project` in `openspec/config.yaml` (which `openspec init
-   --scope project` does *not* write by itself in 2.2.0), `OPENSPEC_SKILLS_SCOPE=project` in
-   `.claude/settings.json`, and a CLAUDE.md rule not to run `openspec init` / `update` /
-   `config profile` in sessions.
+   with `skillsScope: project` in `openspec/config.yaml` (which `openspec init --scope
+   project` does *not* write by itself in 2.2.0; `openspec update` reads it and keeps the
+   skills in the repo), and a `CLAUDE.md` rule not to run `openspec init` / `update` /
+   `config profile` in sessions. No environment variable in a settings file is needed.
 
 4. **Upgrades are hermetic.** `refresh-skills.mjs` runs the pinned release's own `init` in
    a throwaway folder under a throwaway HOME, then copies only `openspec*` skill folders in.
@@ -70,10 +73,13 @@ They were deployed from the portable **openspec-seed** (see the seed's `INSTALL.
    written, and the workflow list comes from `seed.json`, not from whatever profile the
    machine happens to have.
 
-5. **Telemetry and update checks are off** (`OPENSPEC_TELEMETRY=0`,
-   `OPENSPEC_NO_UPDATE_CHECK=1`). The version is pinned on purpose, and the cloud
-   container's network shouldn't be spent on analytics. Remove the two keys from
-   `.claude/settings.json` to turn them back on.
+5. **Telemetry: off in cloud containers, your choice locally.** The seed's own scripts
+   call the CLI with `OPENSPEC_TELEMETRY=0` and `OPENSPEC_NO_UPDATE_CHECK=1`. Calls the
+   skills make use OpenSpec's config: `ensure-cli.mjs` sets `telemetry.enabled false` in
+   cloud containers (which are discarded after the session). Locally that is a
+   machine-wide OpenSpec setting, so the seed leaves it to you:
+   `openspec config set telemetry.enabled false` turns off both telemetry and the update
+   check. It affects only the `openspec` CLI.
 
 6. **Cloud-session rules live in `CLAUDE.md`, not in the skills.** Unlike spec-kit,
    OpenSpec's skills never create branches and already stop after planning, so they need no
@@ -99,5 +105,5 @@ node .openspec-seed/scripts/doctor.mjs
 ```
 
 After an upgrade, re-check deviation 3: confirm `openspec init --scope project` and
-`openspec update` still honour `skillsScope: project` and `OPENSPEC_SKILLS_SCOPE`, and that
+`openspec update` still honour `skillsScope: project` (with no env vars set), and that
 `openspec update` still accepts plain-file copies.

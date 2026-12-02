@@ -16,15 +16,16 @@ one project and OpenSpec in another** without either leaking into the other.
   workflows (explore, propose, new, continue, ff, update, apply, verify, sync, archive,
   bulk-archive, onboard). They are OpenSpec 2.2.0's own skills, unmodified, stored as plain
   files (no symlinks, so Windows checkouts work).
-- **A SessionStart hook** (`.claude/hooks/ensure-openspec.mjs`) that makes sure the pinned
-  `openspec` CLI is on PATH. The skills drive that CLI, so they can't work without it. In
-  cloud sessions it installs the CLI in each new container (about 3 seconds); locally it
-  installs it once, only if you have none.
-- **`.claude/settings.json`**: the hook, OpenSpec env settings (skills stay project-scoped,
-  telemetry and update nags off), and a permission allow-rule for `openspec` commands.
+- **`ensure-cli.mjs`**, which makes sure the pinned `openspec` CLI is on PATH. The skills
+  drive that CLI, so they can't work without it. `CLAUDE.md` tells Claude to run it before
+  OpenSpec work in a session. In the cloud it installs the CLI in each new container (about
+  3 seconds); locally it installs it once, only if you have none.
+- **No Claude Code settings.** The seed ships no `.claude/settings.json` and never edits
+  yours (project or user): no hooks, env or permissions, so your own hooks stay as they are
+  and nothing OpenSpec-related reaches your spec-kit projects.
 - **`openspec/`**: an empty OpenSpec project (`config.yaml` with `skillsScope: project`,
   `specs/`, `changes/archive/`).
-- **`.openspec-seed/`**: the pin (`seed.json`), a `doctor.mjs` health check, a
+- **`.openspec-seed/`**: the pin (`seed.json`), `ensure-cli.mjs`, a `doctor.mjs` health check, a
   `refresh-skills.mjs` upgrade script, `config-sample.yaml` (your house principles in
   OpenSpec's terms), the usage guide and the provenance notes.
 - **`CLAUDE.snippet.md`**: the SDD routing section to merge into a project's `CLAUDE.md`.
@@ -54,9 +55,10 @@ repository**.
    > in `.openspec-seed/config-sample.yaml` (and fill its `[ALL_CAPS]` tokens with me) or to
    > write a short context from this repo instead; keep `skillsScope: project`. Replace
    > `README.md` with a short README for this project if it is still the seed's README. Then
-   > delete `INSTALL.md` and `CLAUDE.snippet.md` (seed tooling, not project files). Run
-   > `node .openspec-seed/scripts/doctor.mjs` to verify, then commit and push to the current
-   > branch.
+   > delete `INSTALL.md` and `CLAUDE.snippet.md` (seed tooling, not project files). Don't
+   > create or edit any `settings.json`. Run `node .openspec-seed/scripts/ensure-cli.mjs`,
+   > then `node .openspec-seed/scripts/doctor.mjs` to verify, then commit and push to the
+   > current branch.
 
 ## Then: run the OpenSpec workflow
 
@@ -75,13 +77,15 @@ Step-by-step walkthrough with example prompts: [`.openspec-seed/USAGE.md`](.open
 | Skills (in the repo) | `.claude/skills/speckit-*` | `.claude/skills/openspec*` |
 | Kit files | `.specify/`, `specs/features/` | `openspec/`, `.openspec-seed/` |
 | Routing | project `CLAUDE.md` | project `CLAUDE.md` |
-| Needs a CLI | no (bash scripts) | yes (`openspec`, installed by the hook) |
+| Needs a CLI | no (bash scripts) | yes (`openspec`, installed by `ensure-cli.mjs`) |
+| Claude Code settings | none | none |
 
 Claude Code loads skills from `~/.claude/skills/` in **every** project, and from
 `<project>/.claude/skills/` only in that project. Keep SDD kits out of the first. The
-seed does its part: skills live in the repo, `skillsScope: project` and
-`OPENSPEC_SKILLS_SCOPE=project` stop OpenSpec from moving them machine-wide, and
-`doctor.mjs` warns if any OpenSpec or spec-kit skills are installed for the whole machine.
+seed does its part: skills live in the repo, `skillsScope: project` in
+`openspec/config.yaml` stops OpenSpec from moving them machine-wide, nothing goes in any
+`settings.json`, and `doctor.mjs` warns if OpenSpec or spec-kit skills are installed for
+the whole machine or OpenSpec shows up in any Claude Code settings file.
 Details: ["One Claude Code, several SDD kits"](.openspec-seed/USAGE.md#one-claude-code-several-sdd-kits).
 
 ## More detail

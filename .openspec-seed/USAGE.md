@@ -180,16 +180,21 @@ install, as long as each kit lives in its project:
    `--scope project`), `npx skills add Fission-AI/OpenSpec -g`, or answering "Switch to
    global" when `openspec update` asks, installs OpenSpec into `~/.agents/skills` and links
    it into `~/.claude/skills`, where every project, spec-kit ones included, then sees it.
-   The seed prevents this inside the project (`skillsScope: project` in
-   `openspec/config.yaml`, `OPENSPEC_SKILLS_SCOPE=project` in `.claude/settings.json`). Avoid
-   those commands outside it too.
+   The seed prevents this inside the project with `skillsScope: project` in
+   `openspec/config.yaml`, which `openspec update` honours. Avoid those commands outside it
+   too.
 3. **The `openspec` CLI is machine-wide and that's fine.** It does nothing outside a
    folder with `openspec/`, and the spec-kit seed never calls it.
-4. **Keep SDD routing in each project's `CLAUDE.md`**, never in `~/.claude/CLAUDE.md`.
-5. **One kit per project.** Don't install both seeds into the same repo; the doctor warns if
+4. **Nothing goes in Claude Code settings.** The seed adds no hooks, env or permissions to
+   any `settings.json` (project `.claude/settings.json` or user `~/.claude/settings.json`),
+   so your own hooks are untouched and a spec-kit project sees nothing from OpenSpec. The
+   CLI check is a script Claude runs because the project's `CLAUDE.md` says so.
+5. **Keep SDD routing in each project's `CLAUDE.md`**, never in `~/.claude/CLAUDE.md`.
+6. **One kit per project.** Don't install both seeds into the same repo; the doctor warns if
    it finds `.specify/` or `speckit-*` skills next to OpenSpec.
-6. **Check with the doctor.** `node .openspec-seed/scripts/doctor.mjs` lists any
-   machine-wide SDD skills or commands it finds, and any second kit in the project.
+7. **Check with the doctor.** `node .openspec-seed/scripts/doctor.mjs` lists any
+   machine-wide SDD skills or commands it finds, any OpenSpec mention in a Claude Code
+   settings file, and any second kit in the project.
 
 To clean up a machine that has OpenSpec installed globally, look in `~/.claude/skills/` and
 `~/.agents/skills/` (on Windows, `%USERPROFILE%\.claude\skills` and
@@ -200,14 +205,14 @@ from this seed keep working: they carry their own copies.
 
 ## Troubleshooting
 
-- **"no openspec on PATH"**: start a new session (the hook installs it), or install it:
-  `npm install -g @fission-ai/openspec@2.2.0`. On Windows, if npm installed it but it still
-  isn't found, add the folder `npm prefix -g` prints to your user PATH and restart Claude
-  Code.
-- **Hook printed nothing locally**: run `node .claude/hooks/ensure-openspec.mjs` from the
-  project folder. If that works, your Claude Code isn't expanding `$CLAUDE_PROJECT_DIR` in
-  hook commands; change the command in `.claude/settings.json` to
-  `node .claude/hooks/ensure-openspec.mjs` (works when sessions start in the project root).
+- **"no openspec on PATH"** or `openspec: command not found`: run
+  `node .openspec-seed/scripts/ensure-cli.mjs` (Claude should do this itself at the start of
+  OpenSpec work; remind it if not), or install it: `npm install -g @fission-ai/openspec@2.2.0`.
+  On Windows, if npm installed it but it still isn't found, add the folder `npm prefix -g`
+  prints to your user PATH and restart Claude Code.
+- **Doctor: "OpenSpec is mentioned in Claude Code settings"**: something other than the
+  seed added an OpenSpec hook, env var or permission to a `settings.json`. The seed needs
+  none of it; remove it if you don't want it there.
 - **A skill says the project "does not use OpenSpec" (`"root": null`)**: the session is
   not in the project root, or `openspec/` is missing. Run the doctor.
 - **Doctor: "symlink stub file"**: the skills were checked out from a symlinked install on

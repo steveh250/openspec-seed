@@ -14,9 +14,8 @@ CLAUDE.snippet.md              ← merge into the project's CLAUDE.md, then dele
 LICENSE                        ← MIT (seed + OpenSpec copyright)
 .gitattributes                 ← LF line endings everywhere (CRLF only for .bat/.cmd)
 .claude/
-├── settings.json              ← SessionStart hook, OpenSpec env, `openspec` allow-rule
-├── hooks/ensure-openspec.mjs  ← installs the pinned openspec CLI when missing
 └── skills/openspec*/          ← 13 OpenSpec skills (plain files) — what Claude Code loads
+                                 (no settings.json: the seed never adds or edits one)
 .agents/skills/                ← OpenSpec's own copy of the same skills + .openspec-target
 openspec/
 ├── config.yaml                ← schema, skillsScope: project, project context (to fill)
@@ -28,6 +27,7 @@ openspec/
 ├── seed.json                  ← pinned OpenSpec version, Node minimum, workflow list
 ├── config-sample.yaml         ← house principles as OpenSpec context + rules
 └── scripts/
+    ├── ensure-cli.mjs         ← installs the pinned openspec CLI when missing
     ├── doctor.mjs             ← read-only health and state check
     ├── refresh-skills.mjs     ← regenerate skills from the pinned release
     └── lib.mjs                ← shared helpers
@@ -35,6 +35,12 @@ openspec/
 
 Everything runs on Node (which OpenSpec needs anyway), so the same scripts work in a cloud
 container, in Git Bash, in PowerShell and in cmd.
+
+**No Claude Code settings are touched.** The seed ships no `.claude/settings.json` and
+never edits one, project or user: no hooks, env or permission rules. Your existing hooks
+(usage monitoring, for example) are left exactly as they are, and nothing OpenSpec-related
+can reach projects that use spec-kit or anything else. Instead of a hook, the project's
+`CLAUDE.md` tells Claude to run `ensure-cli.mjs` before OpenSpec work.
 
 ---
 
@@ -66,7 +72,8 @@ template" below work.
    context written from the repo. `schema: spec-driven` and `skillsScope: project` stay.
 3. Replace the seed README with a project README; delete `INSTALL.md` and
    `CLAUDE.snippet.md`.
-4. Run `node .openspec-seed/scripts/doctor.mjs`.
+4. Run `node .openspec-seed/scripts/ensure-cli.mjs`, then
+   `node .openspec-seed/scripts/doctor.mjs`. No `settings.json` is created or edited.
 5. Commit and push to the current branch. Cloud sessions only push to the current branch and
    never create or switch branches. Locally, check out the branch you want the install on
    **before** starting the session (for a `development` / `hotfix` / `main` repo, normally
@@ -78,7 +85,7 @@ template" below work.
 
 One-time machine prerequisites:
 
-1. **Git for Windows** (Claude Code on Windows uses its Git Bash to run commands and hooks).
+1. **Git for Windows** (Claude Code on Windows uses its Git Bash to run commands).
 2. **Node.js 22.20 or newer** (`node --version`). OpenSpec 2.2.0 requires it.
 3. Nothing else. You do **not** need `core.symlinks` or Developer Mode: the seed stores the
    skills as plain files.
@@ -91,32 +98,32 @@ Per project:
    git clone https://github.com/<you>/<new-project>.git
    ```
 
-2. Open Claude Code in that folder. On the first session the hook prints one of:
+2. Open Claude Code in that folder and paste the finalize prompt. Claude runs
+   `node .openspec-seed/scripts/ensure-cli.mjs`, which prints one of:
    - `OpenSpec CLI 2.2.0 ready.`: already installed.
-   - `Installed OpenSpec CLI 2.2.0.`: it ran `npm install -g @fission-ai/openspec@2.2.0`.
+   - `Installed OpenSpec CLI 2.2.0.`: it ran `npm install -g @fission-ai/openspec@2.2.0`
+     (Claude asks you to approve running the script).
    - `OpenSpec CLI 2.x is on PATH, older/newer than 2.2.0 …`: you already have another
-     version. The hook leaves a machine-wide install alone because other projects may use it;
-     run the `npm install -g` it suggests if you want them to match.
-3. Paste the finalize prompt. Claude Code asks to approve the project's hook and settings
-   the first time; approve them.
+     version. It is left alone because other projects may use it; run the `npm install -g`
+     it suggests if you want them to match.
 
-To stop the hook from ever installing on a machine, set the user environment variable
-`OPENSPEC_SEED_AUTO_INSTALL=0` and install the CLI yourself.
-
-If the hook reports nothing at all, Claude Code may be running hooks through a shell that
-doesn't expand `$CLAUDE_PROJECT_DIR`. Run `node .claude/hooks/ensure-openspec.mjs` once
-yourself (or ask Claude to), and see
-[Troubleshooting in USAGE.md](.openspec-seed/USAGE.md#troubleshooting).
+To check without installing, run `node .openspec-seed/scripts/ensure-cli.mjs --check`.
+The global `openspec` CLI does nothing outside a folder that has `openspec/`, so it doesn't
+affect spec-kit projects.
 
 ---
 
 ## Claude Code on the web (cloud sessions)
 
-Nothing to set up. The default cloud network policy allows the npm registry, which is all
-the hook needs. A fresh container has no CLI, so the hook installs it at the start of every
-new session (about 3 seconds); resumed sessions see `ready` immediately. If your environment
-blocks package registries, allow `registry.npmjs.org` in the environment's network settings
-or add `npm install -g @fission-ai/openspec@2.2.0` to its setup script.
+Nothing to set up. A fresh container has no `openspec`, so at the start of OpenSpec work
+in each new session Claude runs `ensure-cli.mjs`, which installs the pinned CLI (about 3
+seconds) and turns OpenSpec's telemetry off inside that throwaway container. It needs the
+npm registry, which the default cloud network policy allows. If your environment blocks
+package registries, allow `registry.npmjs.org` in the environment's network settings.
+
+Optional speed-up: add `npm install -g @fission-ai/openspec@2.2.0` to the cloud
+environment's setup script. That installs the CLI into the environment, not into any
+settings file, and has no effect on spec-kit projects that share the environment.
 
 ---
 
@@ -126,16 +133,16 @@ Open a Claude Code session on the target repo and paste (substitute your seed re
 
 > Install the OpenSpec seed into this repository. The seed is the GitHub repo
 > **`<owner>/openspec-seed`**, files at the repo root. Add it to the session read-only and
-> copy in `.claude/hooks/ensure-openspec.mjs`, `.claude/skills/openspec*/`,
-> `.agents/skills/`, `.openspec-seed/` and `openspec/` verbatim. Merge the seed's
-> `.claude/settings.json` into this repo's (keep existing settings; add the env keys, the
-> allow-rule and the SessionStart hook) and its `.gitattributes` into this repo's. If this
+> copy in `.claude/skills/openspec*/`, `.agents/skills/`, `.openspec-seed/` and `openspec/`
+> verbatim, and merge its `.gitattributes` into this repo's. Do not create or edit any
+> `settings.json`. If this
 > repo already has an `openspec/` folder, keep its `config.yaml`, `specs/` and `changes/`
 > and only add `skillsScope: project` to the config. If it has OpenSpec skills or
 > `/opsx` commands from an earlier install, tell me before replacing them. If it has
 > spec-kit (`.specify/`, `speckit-*` skills), stop and ask me: one SDD kit per project. Then
 > merge the `CLAUDE.snippet.md` sections into `CLAUDE.md` and fill the placeholders as in the
-> seed's finalize prompt, run `node .openspec-seed/scripts/doctor.mjs`, and commit and push
+> seed's finalize prompt, run `node .openspec-seed/scripts/ensure-cli.mjs` and
+> `node .openspec-seed/scripts/doctor.mjs`, and commit and push
 > to the current branch. Do not copy `README.md`, `INSTALL.md`, `CLAUDE.snippet.md` or
 > `LICENSE`.
 
@@ -143,7 +150,9 @@ With a local terminal instead, from the seed checkout:
 
 ```bash
 TARGET=/path/to/project
-cp -R .claude .agents .openspec-seed "$TARGET/"   # merge, don't overwrite, an existing .claude/settings.json
+mkdir -p "$TARGET/.claude/skills"
+cp -R .claude/skills/openspec* "$TARGET/.claude/skills/"   # only the skills; no settings
+cp -R .agents .openspec-seed "$TARGET/"
 cp -R openspec "$TARGET/"                          # skip if the project already uses OpenSpec
 ```
 
@@ -175,16 +184,16 @@ and paste:
 > Don't run any OpenSpec workflow in this session; land the upgrade as one commit.
 > 1. Replace these seed-owned paths with the seed's copies: `.openspec-seed/scripts/`,
 >    `.openspec-seed/README.md`, `.openspec-seed/USAGE.md`, `.openspec-seed/config-sample.yaml`,
->    `.openspec-seed/seed.json`, `.claude/hooks/ensure-openspec.mjs`,
->    `.claude/skills/openspec*/` and `.agents/skills/`. Merge (don't overwrite)
->    `.claude/settings.json` and `.gitattributes`. If any of them has local edits, show me
->    the diff and ask first. Don't touch `openspec/specs/`, `openspec/changes/` or
+>    `.openspec-seed/seed.json`, `.claude/skills/openspec*/` and `.agents/skills/`. Merge
+>    (don't overwrite) `.gitattributes`. Don't create or edit any `settings.json`. If any of
+>    them has local edits, show me the diff and ask first. Don't touch `openspec/specs/`, `openspec/changes/` or
 >    `openspec/config.yaml`.
 > 2. Update only the `## Spec-Driven Development (OpenSpec)` section of `CLAUDE.md` from the
 >    seed's `CLAUDE.snippet.md`, keeping this repo's filled-in values.
 > 3. Compare `openspec/config.yaml` with the seed's `config-sample.yaml` and tell me about
 >    new rules I might want; don't change it without my approval.
-> 4. Run `node .openspec-seed/scripts/doctor.mjs`, then commit and push.
+> 4. Run `node .openspec-seed/scripts/ensure-cli.mjs` and
+>    `node .openspec-seed/scripts/doctor.mjs`, then commit and push.
 
 Finish or pause in-flight changes at a step boundary first: a session keeps the skill text
 it started with, so restart agents after the upgrade lands.

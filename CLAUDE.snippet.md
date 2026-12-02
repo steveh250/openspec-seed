@@ -79,11 +79,16 @@ the integration branch's `openspec/changes/` so two sessions don't pick the same
   change's artifacts, or by an explicit edit to `config.yaml`, never by ignoring them.
 
 **OpenSpec CLI and seed tooling:**
-- The skills drive the `openspec` CLI, pinned in `.openspec-seed/seed.json`. A
-  SessionStart hook (`.claude/hooks/ensure-openspec.mjs`) installs it if missing; its
-  one-line message says whether it is ready.
+- The skills drive the `openspec` CLI, pinned in `.openspec-seed/seed.json`. **Before the
+  first OpenSpec skill or `openspec` command in a session, run
+  `node .openspec-seed/scripts/ensure-cli.mjs` once** (and again if `openspec` is ever
+  "command not found"). It installs the pinned CLI when none is present; its one-line
+  message says whether it is ready.
 - Check state any time: `node .openspec-seed/scripts/doctor.mjs` (CLI, skills, separation
   from other projects, config placeholders, changes in progress with their next step).
+- Do **not** add anything for OpenSpec to any Claude Code `settings.json` (project or
+  user): no hooks, env, or permissions. The seed needs none, and settings can reach beyond
+  this project.
 - Do **not** run `openspec init`, `openspec update`, `openspec config profile`, or
   `npx skills add` in a session: they rewrite seed-managed files or machine-wide state.
   Skills are refreshed only with `node .openspec-seed/scripts/refresh-skills.mjs`.
