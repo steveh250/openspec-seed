@@ -1,109 +1,113 @@
-# .openspec-seed: provenance, pin and upgrades
+# .openspec-seed: provenance, deviations and upgrades
 
-This folder, `.claude/skills/openspec*/`, `.agents/skills/` and `openspec/` install
-[OpenSpec](https://github.com/Fission-AI/OpenSpec) as project-local Claude Code skills that
-work in Claude Code cloud sessions and in local Claude Code on Windows, macOS and Linux.
-They were deployed from the portable **openspec-seed** (see the seed's `INSTALL.md`).
-The seed adds nothing to any Claude Code `settings.json`, project or user.
+This folder, `.claude/skills/openspec*/` and `openspec/` implement the
+[OpenSpec](https://github.com/Fission-AI/OpenSpec) methodology as Claude Code skills that
+need **no OpenSpec CLI**, for Claude Code cloud sessions and local Claude Code on Windows,
+macOS and Linux. They were deployed from the portable **openspec-seed** (see the seed's
+`INSTALL.md`). The seed adds nothing to any Claude Code `settings.json`, project or user,
+and installs nothing on the machine.
 
-## Pin
+## Path taken
 
-- Upstream: `Fission-AI/OpenSpec`, npm package `@fission-ai/openspec`
-- Version: **2.2.0** (released 2026-11-24), recorded in `seed.json` with the Node minimum
-  (22.20.0) and the workflow list.
-- Workflows: all 12 (`propose explore new continue apply update ff sync archive
-  bulk-archive verify onboard`) plus the `openspec` router: OpenSpec's "custom" profile with
-  everything selected, rather than its 6-workflow "core" default. Trim the list in
-  `seed.json` and run `refresh-skills.mjs` to install fewer.
+**Upstream fetch + adapt.** The seed was adapted from OpenSpec's own release files, not
+reconstructed from memory. The pristine sources are kept under `upstream/2.2.0/` for
+diffing on upgrade.
 
-## Generated, unmodified
+- Upstream: `Fission-AI/OpenSpec` (npm `@fission-ai/openspec`)
+- Release: **2.2.0** (tag `v2.2.0`, 2026-11-24)
+- Schema: `spec-driven` (proposal → specs, design → tasks → apply)
 
-- `.claude/skills/openspec*/` and `.agents/skills/openspec*/`: exactly what
-  `openspec init --scope project --tools claude` writes for the workflows above, at the pinned
-  version. `refresh-skills.mjs` regenerates them; nothing in them is edited by hand.
-- `.agents/skills/.openspec-target`: OpenSpec's record of the tools set up in this
-  project (`claude`).
-- `openspec/specs/.gitkeep`, `openspec/changes/archive/.gitkeep`: the empty project layout
-  `openspec init` creates.
+## Kept verbatim (in `upstream/2.2.0/`, reference only; Claude Code doesn't load them)
+
+- `schema/schema.yaml` and `schema/templates/{proposal,spec,design,tasks}.md`
+- `skills/openspec*/SKILL.md` (+ the router's `references/`): the 13 skills
+  `openspec init` generates for the full workflow set.
 
 ## Authored for the seed
 
-- `openspec/config.yaml`: `openspec init`'s template plus `skillsScope: project` and a
-  pointer to the config sample.
+- `.claude/skills/openspec*/SKILL.md` (13): same names, triggers and behaviour as
+  upstream's, rewritten to call the *OpenSpec operations* in `CLAUDE.md` instead of the
+  CLI. About 775 lines against upstream's ~3,000, mostly because CLI plumbing, store
+  handling and lifecycle hooks are gone.
+- `CLAUDE.snippet.md` → the project's `CLAUDE.md`: routing, hard gates, branch rules, the
+  *Shared artifacts* table, and the **OpenSpec operations** (LIST, STATUS, NEW,
+  INSTRUCTIONS, VALIDATE, MERGE, ARCHIVE).
+- `artifacts/*.md`: the schema's per-artifact instructions and templates, one file each,
+  with CLI references replaced by the operations.
+- `scripts/preflight.sh` + `scripts/parse-spec.awk`: read-only status and structural
+  checks in bash/awk (Git Bash on Windows).
 - `config-sample.yaml`: the house principles from the spec-kit seed's
-  `constitution-sample.md`, condensed into OpenSpec's `context` / `rules` / `operations`.
-  Validated against OpenSpec 2.2.0 (`openspec instructions` returns the context and rules).
-- `scripts/ensure-cli.mjs`, `scripts/doctor.mjs`, `scripts/refresh-skills.mjs`,
-  `scripts/lib.mjs`: Node-only, so they run unchanged on Windows.
-- `.gitattributes`, `CLAUDE.snippet.md`, `USAGE.md`.
+  `constitution-sample.md`, as OpenSpec `context` / `rules` / `operations`.
+- `openspec/config.yaml` (from `openspec init`'s template) and the empty `openspec/specs/`,
+  `openspec/changes/archive/`.
+- `.gitattributes`, `USAGE.md`.
 
-## How the seed differs from a plain `openspec init` (and why)
+## Deviations from upstream (and why)
 
-1. **Skills are plain files, not symlinks.** OpenSpec 2.x writes the skills once to
-   `.agents/skills/` and links each one into `.claude/skills/`. A committed symlink checks
-   out on Windows as a small text file unless `core.symlinks` and Developer Mode are both
-   on, and Claude Code then can't load the skill. The seed commits real copies in both
-   places. OpenSpec itself falls back to copies where links can't be made, and
-   `openspec update` accepts them as up to date (tested with 2.2.0).
+1. **No CLI.** Upstream's skills call the `openspec` CLI for every step: `instructions`
+   (templates, schema guidance, project context), `status` (artifact graph), `new change`,
+   `validate`, `archive` (merging deltas into the main specs), `list`. A cloud container
+   starts without it, Windows needs Node 22.20+ for it, and keeping it present meant either
+   a SessionStart hook (a `settings.json` entry) or relying on Claude to install it. Each
+   CLI job is now an operation written out in `CLAUDE.md`, and the skills call them by
+   name. The templates and instructions the CLI served from its package are vendored in
+   `artifacts/`.
 
-2. **The CLI is installed on demand, not by a hook.** OpenSpec's skills call the
-   `openspec` CLI for every step (`instructions`, `status`, `new change`, `archive`, …), and
-   a cloud container starts without it. A SessionStart hook would need an entry in a
-   Claude Code `settings.json`, and settings are where people keep their own hooks (usage
-   monitoring, for example) and can apply beyond one project. So the seed has no hook:
-   the project's `CLAUDE.md` tells Claude to run `ensure-cli.mjs` before OpenSpec work in a
-   session. It installs the pinned version when it's missing. In cloud sessions it also
-   replaces a different version and turns OpenSpec's telemetry off inside the throwaway
-   container; locally it never replaces an existing install (other projects may rely on it)
-   and never changes OpenSpec's machine-wide config. `--check` reports without installing.
-   The trade-off: the check depends on Claude following `CLAUDE.md`. If a skill hits
-   `openspec: command not found`, the same rule tells Claude to run the script and retry.
+2. **The file format is unchanged.** Change folders (`.openspec.yaml` with `schema` and
+   `created`), proposal/design/tasks, delta specs (ADDED / MODIFIED / REMOVED / RENAMED,
+   `#### Scenario:`), main specs (`# <cap> Specification`, `## Purpose`,
+   `## Requirements`) and archive folders (`archive/YYYY-MM-DD-<name>/`) are exactly
+   OpenSpec's. The real CLI can still read, validate and archive a seeded project.
 
-3. **Skills stay project-scoped, always.** OpenSpec 2.1 made machine-wide skills the
-   default and `openspec update` may offer to switch. Machine-wide skills would appear in
-   every project on the machine, including spec-kit ones. The seed pins the project scope
-   with `skillsScope: project` in `openspec/config.yaml` (which `openspec init --scope
-   project` does *not* write by itself in 2.2.0; `openspec update` reads it and keeps the
-   skills in the repo), and a `CLAUDE.md` rule not to run `openspec init` / `update` /
-   `config profile` in sessions. No environment variable in a settings file is needed.
+3. **MERGE follows the CLI's archive algorithm**, taken from `src/core/specs-apply.ts`:
+   operations applied in the order RENAMED → REMOVED → MODIFIED → ADDED; renamed and
+   modified blocks stay in place; added blocks are appended; a new capability gets
+   `# <path> Specification` / `## Purpose` (the delta's, or the `TBD - created by archiving
+   change …` placeholder) / `## Requirements`; a MODIFIED block that drops an existing
+   scenario is refused; all files are planned before any is written. Tested: for a
+   rename + modify + add change and a new-capability change, the steps as written produce
+   the same main specs as `openspec archive` 2.2.0.
 
-4. **Upgrades are hermetic.** `refresh-skills.mjs` runs the pinned release's own `init` in
-   a throwaway folder under a throwaway HOME, then copies only `openspec*` skill folders in.
-   Your real OpenSpec config, global skills and known-projects list are never read or
-   written, and the workflow list comes from `seed.json`, not from whatever profile the
-   machine happens to have.
+4. **VALIDATE is split between a script and reading.** `preflight.sh` does the
+   structural rules deterministically (sections, `#### Scenario:` level, SHALL/MUST, at
+   least one scenario, RENAMED pairing, REMOVED Reason/Migration, duplicate names, targets
+   that must or mustn't exist in the main spec, dropped scenarios, task line format,
+   proposal Why/What Changes). The rest is read by Claude from the rules in `CLAUDE.md`.
+   Tested against `openspec validate --strict` and `openspec archive` on two valid and
+   eight broken changes: preflight passed both valid ones and failed all eight. It is
+   stricter than `openspec validate` in two places, both of which upstream's archive also
+   rejects or its schema requires: REMOVED without Reason/Migration, and MODIFIED naming a
+   requirement that doesn't exist.
 
-5. **Telemetry: off in cloud containers, your choice locally.** The seed's own scripts
-   call the CLI with `OPENSPEC_TELEMETRY=0` and `OPENSPEC_NO_UPDATE_CHECK=1`. Calls the
-   skills make use OpenSpec's config: `ensure-cli.mjs` sets `telemetry.enabled false` in
-   cloud containers (which are discarded after the session). Locally that is a
-   machine-wide OpenSpec setting, so the seed leaves it to you:
-   `openspec config set telemetry.enabled false` turns off both telemetry and the update
-   check. It affects only the `openspec` CLI.
+5. **Only the `spec-driven` schema.** Custom schemas, stores (`--store`), worksets,
+   lifecycle actions and the Copilot integration are CLI features and are not carried
+   over.
 
-6. **Cloud-session rules live in `CLAUDE.md`, not in the skills.** Unlike spec-kit,
-   OpenSpec's skills never create branches and already stop after planning, so they need no
-   edits. The seed's `CLAUDE.snippet.md` adds what they don't cover: current-branch-only,
-   name the change in every request, plan and apply in separate sessions, a *Shared
-   artifacts* table (main specs change only through archive, one session at a time), and
-   "one SDD kit per project".
+6. **Cloud-session rules in `CLAUDE.md`.** Current branch only; name the change in every
+   request; plan and apply in separate sessions; a *Shared artifacts* table (main specs
+   change only through MERGE, one session at a time, on the integration branch); one SDD
+   kit per project.
 
 7. **House principles are config, not a constitution.** OpenSpec has no constitution file.
-   The principles go in `openspec/config.yaml`, where OpenSpec injects them into every
-   artifact's instructions. There is no hard gate in the skills, so the doctor and
-   `CLAUDE.md` both flag an unfilled config.
+   The principles go in `openspec/config.yaml`, which INSTRUCTIONS applies to every
+   artifact. `CLAUDE.md`'s hard gates and `preflight.sh` both flag an unfilled config.
+
+8. **`skillsScope: project`** stays in `openspec/config.yaml`. The seed doesn't need it,
+   but if someone does run the upstream CLI in the project, it stops `openspec update`
+   from moving skills machine-wide.
+
+## Trade-offs to know about
+
+- MERGE and the non-structural VALIDATE rules are done by Claude following written steps,
+  not by tested code. `preflight.sh` catches the structural mistakes before and after, and
+  everything lands as a reviewable git diff, but review archive commits.
+- Upstream improvements don't arrive automatically; see "Upgrading" in the seed's
+  `INSTALL.md`. Upstream released 2.0, 2.1 and 2.2 within two weeks; most of that churn
+  was CLI and installer work that this seed doesn't carry.
 
 ## Upgrading
 
-See the seed's `INSTALL.md` ("Upgrading OpenSpec in the seed", "Upgrading a project that
-was seeded earlier"). In short:
-
-```bash
-node .openspec-seed/scripts/refresh-skills.mjs --dry-run --version X.Y.Z   # preview
-node .openspec-seed/scripts/refresh-skills.mjs --version X.Y.Z             # apply, re-pin
-node .openspec-seed/scripts/doctor.mjs
-```
-
-After an upgrade, re-check deviation 3: confirm `openspec init --scope project` and
-`openspec update` still honour `skillsScope: project` (with no env vars set), and that
-`openspec update` still accepts plain-file copies.
+See the seed's `INSTALL.md` ("Upgrading to a newer OpenSpec release"): fetch the new
+release's schema, templates and skills into `upstream/<new>/`, diff against
+`upstream/2.2.0/`, carry the methodology changes into `artifacts/`, the operations, the
+skills and `preflight.sh`, then drop the old baseline.

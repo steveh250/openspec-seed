@@ -1,9 +1,8 @@
 schema: spec-driven
 
-# Keep OpenSpec's skills in this repository (.claude/skills/openspec*) instead of
-# installing them for every project on the machine. This is what keeps OpenSpec
-# out of your other projects (for example spec-kit ones) when they share one
-# Claude Code install. `openspec update` reads it and does not ask again.
+# Not used by the seed (it has no CLI). Kept so that if anyone runs the upstream
+# `openspec` CLI here, `openspec update` keeps skills in this repo instead of
+# installing them for every project on the machine.
 skillsScope: project
 
 # Project context: constraints that guide every OpenSpec artifact and workflow.

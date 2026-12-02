@@ -5,7 +5,8 @@ installed yet? See the seed's `INSTALL.md`.
 
 Everything here is done by **talking to Claude Code**, on the web or locally. You ask for a
 skill by name (`/openspec-propose …`) or describe what you want to `/openspec` and it picks
-the skill. Claude runs the `openspec` CLI, writes the artifacts and commits.
+the skill. Claude follows the skill and the *OpenSpec operations* in `CLAUDE.md`, writes
+the artifacts and commits. There is no OpenSpec CLI to install.
 
 ---
 
@@ -27,9 +28,10 @@ the skill. Claude runs the `openspec` CLI, writes the artifacts and commits.
   constitution.
 - **Artifacts carry state, not conversation memory.** Plan in one session, implement in a
   fresh one; the files are all the next session needs.
-- **Check state any time** with `node .openspec-seed/scripts/doctor.mjs` (or ask Claude to
-  run it). It lists every change in progress with its task count and the next skill to
-  use. `openspec list` and `openspec status --change <name>` give the raw view.
+- **Check state any time** with `bash .openspec-seed/scripts/preflight.sh` (or ask Claude
+  to run it). It lists every change in progress with its task count and the next skill to
+  use, and checks the structure of every spec and delta. `preflight.sh <change>` shows one
+  change in detail.
 - **Stay on the current branch.** Nothing in OpenSpec or the seed creates or switches git
   branches. Check out the right branch before a local session starts.
 
@@ -41,10 +43,10 @@ Finalize already did this if you followed the README. To revisit it:
 
 > Help me set up `openspec/config.yaml`. Start from `.openspec-seed/config-sample.yaml`,
 > ask me for each `[ALL_CAPS]` value, and delete the lines that don't apply to this repo.
-> Keep `schema` and `skillsScope`.
+> Keep the `schema` line.
 
 Keep the context to constraints an agent can't infer from the code (stack decisions,
-non-negotiable principles, quality targets). Run the doctor afterwards; it warns while any
+non-negotiable principles, quality targets). Run preflight afterwards; it warns while any
 placeholder remains.
 
 ---
@@ -69,7 +71,7 @@ change.
 > /openspec-propose Let users export their account data as CSV from the account page.
 > It's for admins doing audits; must work for accounts with 100k rows.
 
-It derives a name (`add-csv-export`), runs `openspec new change`, and writes every planning
+It derives a name (`add-csv-export`), creates the change folder (NEW), and writes every planning
 artifact in dependency order: `proposal.md` → delta `specs/` → `design.md` → `tasks.md`,
 applying `config.yaml`'s context and rules to each. It asks only about ambiguities that
 change scope or behaviour, and **stops after planning**: it never starts coding in the same
@@ -176,23 +178,20 @@ install, as long as each kit lives in its project:
    `<project>/.claude/skills/` (that project only). Both seeds put their skills in the
    project. Keep `~/.claude/skills/` free of `speckit-*` and `openspec*` skills, and
    `~/.claude/commands/` free of `speckit*` and `opsx` commands.
-2. **OpenSpec 2.1+ defaults to machine-wide skills.** A plain `openspec init` (without
-   `--scope project`), `npx skills add Fission-AI/OpenSpec -g`, or answering "Switch to
-   global" when `openspec update` asks, installs OpenSpec into `~/.agents/skills` and links
-   it into `~/.claude/skills`, where every project, spec-kit ones included, then sees it.
-   The seed prevents this inside the project with `skillsScope: project` in
-   `openspec/config.yaml`, which `openspec update` honours. Avoid those commands outside it
-   too.
-3. **The `openspec` CLI is machine-wide and that's fine.** It does nothing outside a
-   folder with `openspec/`, and the spec-kit seed never calls it.
-4. **Nothing goes in Claude Code settings.** The seed adds no hooks, env or permissions to
+2. **Upstream OpenSpec installs machine-wide by default.** Its CLI (`openspec init`
+   without `--scope project`, or `npx skills add Fission-AI/OpenSpec -g`) puts skills in
+   `~/.agents/skills` and links them into `~/.claude/skills`, where every project, spec-kit
+   ones included, then sees them. This seed needs no CLI, so don't run those commands at
+   all.
+3. **Nothing goes in Claude Code settings.** The seed adds no hooks, env or permissions to
    any `settings.json` (project `.claude/settings.json` or user `~/.claude/settings.json`),
-   so your own hooks are untouched and a spec-kit project sees nothing from OpenSpec. The
-   CLI check is a script Claude runs because the project's `CLAUDE.md` says so.
+   so your own hooks are untouched and a spec-kit project sees nothing from OpenSpec.
+4. **Nothing is installed on the machine.** No CLI, no Node packages. Everything OpenSpec
+   needs is in the project's files.
 5. **Keep SDD routing in each project's `CLAUDE.md`**, never in `~/.claude/CLAUDE.md`.
-6. **One kit per project.** Don't install both seeds into the same repo; the doctor warns if
+6. **One kit per project.** Don't install both seeds into the same repo; preflight warns if
    it finds `.specify/` or `speckit-*` skills next to OpenSpec.
-7. **Check with the doctor.** `node .openspec-seed/scripts/doctor.mjs` lists any
+7. **Check with preflight.** `bash .openspec-seed/scripts/preflight.sh` lists any
    machine-wide SDD skills or commands it finds, any OpenSpec mention in a Claude Code
    settings file, and any second kit in the project.
 
@@ -205,21 +204,19 @@ from this seed keep working: they carry their own copies.
 
 ## Troubleshooting
 
-- **"no openspec on PATH"** or `openspec: command not found`: run
-  `node .openspec-seed/scripts/ensure-cli.mjs` (Claude should do this itself at the start of
-  OpenSpec work; remind it if not), or install it: `npm install -g @fission-ai/openspec@2.2.0`.
-  On Windows, if npm installed it but it still isn't found, add the folder `npm prefix -g`
-  prints to your user PATH and restart Claude Code.
-- **Doctor: "OpenSpec is mentioned in Claude Code settings"**: something other than the
+- **A skill mentions running `openspec …`**: the project has upstream (CLI) skills, not
+  the seed's. Preflight warns about this. Replace `.claude/skills/openspec*/` with the
+  seed's copies.
+- **Preflight: "OpenSpec mentioned in Claude Code settings"**: something other than the
   seed added an OpenSpec hook, env var or permission to a `settings.json`. The seed needs
   none of it; remove it if you don't want it there.
-- **A skill says the project "does not use OpenSpec" (`"root": null`)**: the session is
-  not in the project root, or `openspec/` is missing. Run the doctor.
-- **Doctor: "symlink stub file"**: the skills were checked out from a symlinked install on
-  Windows. Run `node .openspec-seed/scripts/refresh-skills.mjs` and commit.
-- **Doctor: CLI version differs from the pin**: the skills were generated by the pinned
-  version; minor differences usually work. Match them with the `npm install -g` it prints,
-  or upgrade the seed (see `INSTALL.md`).
-- **`openspec update` wants to move skills global**: answer *Keep in this project*, and make
-  sure `skillsScope: project` is in `openspec/config.yaml`. Better still, don't run
-  `openspec update` in seeded projects; use `refresh-skills.mjs`.
+- **A skill says the project isn't set up for OpenSpec**: there is no `openspec/` folder at
+  the repo root, or the session started in a subfolder. Run preflight.
+- **`$'\r': command not found` from preflight on Windows**: the script was checked out
+  with CRLF line endings. Make sure the seed's `.gitattributes` is in the repo, then
+  re-check the scripts out: delete `.openspec-seed/scripts/preflight.sh` and
+  `parse-spec.awk`, and run `git checkout -- .openspec-seed/scripts` (or re-clone).
+- **Preflight error on a spec you didn't touch**: someone edited `openspec/specs/` by hand.
+  Fix the structure it reports; requirements should only change through archive or sync.
+- **Archive refuses a MODIFIED block**: the block must contain every existing scenario of
+  that requirement. Copy the whole current block from the main spec, then edit it.
