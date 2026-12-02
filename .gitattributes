@@ -1,0 +1,12 @@
+# Keep the seed's text files LF on every platform. On Windows with
+# core.autocrlf=true, CRLF checkouts break shell scripts and make OpenSpec's
+# skill files differ from the copies `openspec update` expects.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+# Windows batch files need CRLF to run.
+*.bat text eol=crlf
+*.cmd text eol=crlf

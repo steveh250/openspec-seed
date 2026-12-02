@@ -1,0 +1,27 @@
+schema: spec-driven
+
+# Not used by the seed (it has no CLI). Kept so that if anyone runs the upstream
+# `openspec` CLI here, `openspec update` keeps skills in this repo instead of
+# installing them for every project on the machine.
+skillsScope: project
+
+# Project context: constraints that guide every OpenSpec artifact and workflow.
+# Include what an agent cannot infer by reading the code; keep general docs out.
+# FILL IN when finalizing the seed (see INSTALL.md). To adopt the house
+# principles, start from .openspec-seed/config-sample.yaml instead.
+# context: |
+#   Tech stack: <FILL IN>
+#   Product: <FILL IN one line>
+
+# Per-artifact rules (optional). Artifact ids for spec-driven: proposal, specs, design, tasks.
+# rules:
+#   proposal:
+#     - State what is out of scope
+#   tasks:
+#     - Every behaviour change has a test task
+
+# Per-operation guidance (optional), for apply and archive.
+# operations:
+#   apply:
+#     guidance:
+#       - Run focused tests before the full suite
