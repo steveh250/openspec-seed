@@ -1,0 +1,101 @@
+# openspec/config.yaml sample: the house principles, in OpenSpec's own terms.
+#
+# OpenSpec has no constitution file. Its project-wide rules live in
+# openspec/config.yaml: `context` is given to the agent for every artifact,
+# `rules` are added per artifact, and `operations` guide apply and archive.
+# This sample carries the principles that recur across projects (ported from
+# the spec-kit seed's constitution-sample.md). To adopt it, copy it over
+# openspec/config.yaml, keep the `schema` and `skillsScope` lines, replace
+# every [ALL_CAPS] token, and delete any line that does not apply.
+# OpenSpec caps `context` at 50KB; this is about 5KB.
+
+schema: spec-driven
+skillsScope: project
+
+context: |
+  Product: [PROJECT_ONE_LINE_DESCRIPTION]
+  Build status: [POC_OR_PRODUCTION] (the README says which, with known limitations and out-of-scope items)
+  Branch model: [BRANCH_MODEL]
+
+  Stack (fixed unless a change's design.md records the decision to alter it):
+  - Backend / business logic: Python 3.11+ ([PYTHON_WEB_FRAMEWORK]), Pydantic v2; ruff + mypy
+  - Frontend: [FRONTEND_FRAMEWORK], TypeScript, Tailwind; lint with [FRONTEND_LINT_COMMAND]
+  - Database: PostgreSQL ([POSTGRES_PROVIDER]); SQLite or a local Postgres container for tests
+  - Migrations: [MIGRATION_TOOL]
+  - LLM / inference: [LLM_PROVIDER]; vector store: [VECTOR_STORE]
+  - Hosting: [HOSTING_PLATFORM]; GitHub Actions CI runs lint, type-check, test, build as blocking gates
+  - Deployables: [DEPLOYABLE_LIST]
+
+  House principles (non-negotiable; a conflict is resolved by changing the change's
+  artifacts or by editing this file, never by ignoring the principle):
+  1. Spec before code. Observable behaviour is defined in OpenSpec specs before it is
+     built, and the spec wins when code and spec disagree. Open questions are asked,
+     not guessed.
+  2. Documentation is a build artifact. README.md, docs/ARCHITECTURE.md, docs/DEPLOY.md,
+     docs/FR.md, docs/NFR.md, docs/TEST-CASES.md and docs/SCHEMA.md exist and are updated
+     by every change to code, schema or configuration (a file may say Not Applicable,
+     with the reason).
+  3. Hard tier boundaries. Web and processing tiers never call each other; they share
+     only the database or a contract declared in docs/ARCHITECTURE.md. All functionality
+     is behind a versioned API (/api/v1/...). No business logic in the frontend or in the
+     database (constraints, enums, indexes and triggers for updated_at only). Each
+     deployable owns its own schema and migrations.
+  4. Stateless services, external state. Anything that outlives a request is persisted
+     outside the process; workers are restartable and step recording is idempotent.
+  5. Untrusted input by default. Uploaded files, payloads and anything sent to an LLM are
+     hostile until validated; prompt-injection defences before model calls; secrets only
+     from the environment (.env.example documents every variable); server-side auth on
+     every endpoint; ownership mismatches return 404; parameterised queries only.
+  6. Tests accompany every behaviour change: pytest at least [PYTHON_COVERAGE_MIN]% line
+     coverage (target [PYTHON_COVERAGE_TARGET]%), [FRONTEND_UNIT_TEST_TOOL] unit tests,
+     Playwright happy and error-recovery paths, axe-core with zero critical violations.
+     A failing test is never skipped or quarantined to get green.
+  7. Consistent, linted, typed code; CI red never merges.
+  8. Configuration over hardcoding: every tunable is overridable by env var or flag with a
+     documented default; optional services have a visibly labelled stub mode; one API
+     envelope ({data, error}) with correct HTTP status codes.
+  9. Observability and auditable provenance: structured logs; every job step records
+     timings and status; every LLM run stores its exact input, model, parameters and raw
+     output; governing records are versioned and immutable once active.
+  10. Simplicity and honest scope: no abstraction the spec does not need; a new language,
+      framework, datastore or heavy dependency is a decision recorded in design.md with
+      the simpler alternative that was rejected.
+
+  Quality targets (ISO 25010, recorded in docs/NFR.md): API p95 < [API_P95_MS] ms;
+  [UPTIME_TARGET]% uptime over 30 days; WCAG 2.1 AA; full stack runs locally from
+  documented commands.
+
+  Deferred setup (mandated tooling not configured yet; write None when nothing is):
+  [DEFERRED_SETUP_ITEMS]
+
+rules:
+  proposal:
+    - State whether this change targets a proof of concept or production, and list what is out of scope
+    - Name every capability spec the change adds or modifies
+    - Ask about open questions instead of guessing; record any assumption explicitly
+  specs:
+    - Describe observable behaviour and product contract, not internal mechanism
+    - Every requirement has at least one scenario, including the error or rejection path where one exists
+    - Security boundaries (auth, ownership, untrusted input, size limits) are stated as requirements where the change touches them
+  design:
+    - Check the design against each house principle in the project context and say how it complies, or why an exception is justified
+    - Record any new language, framework, datastore or heavy dependency as a decision, with the simpler alternative that was rejected
+    - Schema changes follow Expand, Migrate, Contract; never drop, rename or retype a column in one step; migrations are numbered, idempotent and have rollback scripts
+    - Say where state lives and which store is the source of truth when two hold the same state
+    - Name every tunable this change introduces and its environment variable and default
+  tasks:
+    - Every task names the exact file path it changes
+    - Every behaviour change has a test task in the same task group
+    - Include tasks to update each affected docs/ file from house principle 2
+    - End with lint, type-check, test and build tasks that must pass
+    - "In a repo with several deployables, prefix each task with its deployable tag ([DEPLOYABLE_TAGS]) and group tasks by deployable"
+
+operations:
+  apply:
+    guidance:
+      - Definition of done for a task is code plus its tests green, lint and type-check green, and affected docs updated
+      - Never skip, disable or quarantine a failing test to get green
+      - Commit in small steps, one concern each, on the current branch only
+  archive:
+    guidance:
+      - Before archiving, confirm every task is checked and the docs/ set reflects the change
