@@ -6,6 +6,9 @@ skills, with no OpenSpec CLI**. It works the same in **Claude Code on the web (c
 sessions)** and in **local Claude Code on Windows** (and macOS/Linux). Start every OpenSpec
 project from this seed to get the same setup each time.
 
+**New here? Read [`HOWTO.md`](HOWTO.md)**: install it into a project, then explore →
+propose → apply → verify → archive, step by step.
+
 It is the OpenSpec sibling of [spec-kit-seed](https://github.com/steveh250/spec-kit-seed)
 and follows the same approach: the methodology is adapted into skills, routed from the
 project's `CLAUDE.md`, and nothing is installed outside the project. **One Claude Code
@@ -58,7 +61,8 @@ repository**.
    > context: ask me whether to adopt the house principles in
    > `.openspec-seed/config-sample.yaml` (and fill its `[ALL_CAPS]` tokens with me) or to
    > write a short context from this repo instead. Replace `README.md` with a short README
-   > for this project if it is still the seed's README. Then delete `INSTALL.md` and
+   > for this project if it is still the seed's README, linking to `HOWTO.md` (keep that
+   > file) for the OpenSpec workflow. Then delete `INSTALL.md` and
    > `CLAUDE.snippet.md` (seed tooling, not project files). Don't create or edit any
    > `settings.json`, and don't install the `openspec` CLI. Run
    > `bash .openspec-seed/scripts/preflight.sh` to verify, then commit and push to the
@@ -71,7 +75,8 @@ Ask for a skill by name (or just `/openspec` and describe what you want):
 `/openspec-explore` (optional) → `/openspec-propose` → *review* → `/openspec-apply-change` →
 `/openspec-verify-change` → `/openspec-archive-change`
 
-Step-by-step walkthrough with example prompts: [`.openspec-seed/USAGE.md`](.openspec-seed/USAGE.md).
+Step-by-step walkthrough with example prompts: [`HOWTO.md`](HOWTO.md). Fuller reference
+(parallel work, branch models, troubleshooting): [`.openspec-seed/USAGE.md`](.openspec-seed/USAGE.md).
 
 ## One Claude Code, several SDD kits
 
@@ -93,7 +98,8 @@ OpenSpec shows up in a Claude Code settings file. Details:
 
 ## More detail
 
-- **Day-to-day workflow:** [`.openspec-seed/USAGE.md`](.openspec-seed/USAGE.md)
+- **How to install and use it, step by step:** [`HOWTO.md`](HOWTO.md)
+- **Full workflow reference:** [`.openspec-seed/USAGE.md`](.openspec-seed/USAGE.md)
 - **Install, Windows, existing projects, upgrades:** [`INSTALL.md`](INSTALL.md)
 - **Provenance, and how the seed differs from upstream OpenSpec:** [`.openspec-seed/README.md`](.openspec-seed/README.md)
 

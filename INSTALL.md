@@ -9,6 +9,7 @@ seed is **self-contained**: nothing in it points back at this repo once copied.
 
 ```
 README.md                      ← seed README (replaced by the project's own at finalize)
+HOWTO.md                       ← install + workflow walkthrough (keep in each project)
 INSTALL.md                     ← this file (seed tooling; delete from each seeded project)
 CLAUDE.snippet.md              ← merge into the project's CLAUDE.md, then delete
 LICENSE                        ← MIT (seed + OpenSpec copyright)
@@ -62,8 +63,8 @@ template" below work.
 2. Fill `openspec/config.yaml`: either your house principles from
    `.openspec-seed/config-sample.yaml` with the `[ALL_CAPS]` tokens resolved, or a short
    context written from the repo. `schema: spec-driven` stays.
-3. Replace the seed README with a project README; delete `INSTALL.md` and
-   `CLAUDE.snippet.md`.
+3. Replace the seed README with a project README that links to `HOWTO.md` (which stays);
+   delete `INSTALL.md` and `CLAUDE.snippet.md`.
 4. Run `bash .openspec-seed/scripts/preflight.sh`.
 5. Commit and push to the current branch. Cloud sessions only push to the current branch
    and never create or switch branches. Locally, check out the branch you want the install
@@ -98,9 +99,9 @@ Open a Claude Code session on the target repo and paste (substitute your seed re
 > `.claude/commands/opsx/`), tell me before replacing them. If it has spec-kit
 > (`.specify/`, `speckit-*` skills), stop and ask me: one SDD kit per project. Then merge the
 > `CLAUDE.snippet.md` sections into `CLAUDE.md` and fill the placeholders as in the seed's
-> finalize prompt, run `bash .openspec-seed/scripts/preflight.sh`, and commit and push to
-> the current branch. Do not copy `README.md`, `INSTALL.md`, `CLAUDE.snippet.md` or
-> `LICENSE`.
+> finalize prompt, copy `HOWTO.md` in and link it from this repo's README, run
+> `bash .openspec-seed/scripts/preflight.sh`, and commit and push to the current branch.
+> Do not copy `README.md`, `INSTALL.md`, `CLAUDE.snippet.md` or `LICENSE`.
 
 With a local terminal instead, from the seed checkout:
 
@@ -142,7 +143,8 @@ and paste:
 > Upgrade this repo's OpenSpec seed from **`<owner>/openspec-seed`** (add it read-only).
 > Don't run any OpenSpec workflow in this session; land the upgrade as one commit.
 > 1. Replace these seed-owned paths with the seed's copies: `.claude/skills/openspec*/`
->    and `.openspec-seed/`. Merge (don't overwrite) `.gitattributes`. Don't create or edit
+>    `.openspec-seed/` and `HOWTO.md`. Merge (don't overwrite) `.gitattributes`. Don't
+>    create or edit
 >    any `settings.json`. If any of them has local edits, show me the diff and ask first.
 >    Don't touch `openspec/specs/`, `openspec/changes/` or `openspec/config.yaml`.
 > 2. Update only the `## Spec-Driven Development (OpenSpec)` section of `CLAUDE.md`

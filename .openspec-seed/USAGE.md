@@ -1,7 +1,8 @@
 # Using OpenSpec: from first idea to an archived change
 
-The hands-on guide to driving OpenSpec once the seed is installed in a project. Not
-installed yet? See the seed's `INSTALL.md`.
+The full reference for driving OpenSpec once the seed is installed in a project. For a
+shorter step-by-step walkthrough (install, then explore → propose → apply → verify →
+archive), start with `HOWTO.md` at the repo root.
 
 Everything here is done by **talking to Claude Code**, on the web or locally. You ask for a
 skill by name (`/openspec-propose …`) or describe what you want to `/openspec` and it picks
