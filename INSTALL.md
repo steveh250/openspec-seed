@@ -142,10 +142,10 @@ and paste:
 
 > Upgrade this repo's OpenSpec seed from **`<owner>/openspec-seed`** (add it read-only).
 > Don't run any OpenSpec workflow in this session; land the upgrade as one commit.
-> 1. Replace these seed-owned paths with the seed's copies: `.claude/skills/openspec*/`
+> 1. Replace these seed-owned paths with the seed's copies: `.claude/skills/openspec*/`,
 >    `.openspec-seed/` and `HOWTO.md`. Merge (don't overwrite) `.gitattributes`. Don't
->    create or edit
->    any `settings.json`. If any of them has local edits, show me the diff and ask first.
+>    create or edit any `settings.json`. If any of them has local edits, show me the diff
+>    and ask first.
 >    Don't touch `openspec/specs/`, `openspec/changes/` or `openspec/config.yaml`.
 > 2. Update only the `## Spec-Driven Development (OpenSpec)` section of `CLAUDE.md`
 >    (including *OpenSpec operations*) from the seed's `CLAUDE.snippet.md`, keeping this
